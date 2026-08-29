@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkItDown Web Service</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Marked.js for preview -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    .drag-active {
+      border-color: #3b82f6 !important;
+      background-color: #eff6ff !important;
+    }
+    .markdown-body h1 { font-size: 1.75rem; font-weight: 700; margin-top: 1rem; margin-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.25rem; }
+    .markdown-body h2 { font-size: 1.4rem; font-weight: 600; margin-top: 0.85rem; margin-bottom: 0.4rem; }
+    .markdown-body h3 { font-size: 1.15rem; font-weight: 600; margin-top: 0.75rem; margin-bottom: 0.3rem; }
+    .markdown-body p { margin-top: 0.5rem; margin-bottom: 0.5rem; line-height: 1.6; }
+    .markdown-body ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .markdown-body ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    .markdown-body th, .markdown-body td { border: 1px solid #d1d5db; padding: 0.5rem 0.75rem; text-align: left; }
+    .markdown-body th { background-color: #f3f4f6; font-weight: 600; }
+    .markdown-body tr:nth-child(even) { background-color: #f9fafb; }
+    .markdown-body code { background-color: #f3f4f6; padding: 0.15rem 0.35rem; border-radius: 0.25rem; font-size: 0.875em; font-family: monospace; }
+    .markdown-body pre { background-color: #1e293b; color: #f8fafc; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.75rem 0; }
+    .markdown-body pre code { background-color: transparent; color: inherit; padding: 0; }
+    .markdown-body blockquote { border-left: 4px solid #3b82f6; padding-left: 1rem; color: #4b5563; font-style: italic; margin: 0.75rem 0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+  
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-blue-600 text-white p-2 rounded-lg shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight">MarkItDown Web Service</h1>
+          <p class="text-xs text-slate-500">Convert documents to structured Markdown across your network</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+          <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+          Service Online
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+    
+    <!-- Left Column: Converter Form -->
+    <div class="lg:col-span-5 space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+        <div class="pb-2 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-slate-900 flex items-center">
+            <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Convert Document
+          </h2>
+          <button
+            id="reload-page-btn"
+            type="button"
+            onclick="window.location.reload()"
+            title="Reload page"
+            class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Field 1: Select a file to Convert -->
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2">
+            1. Select File to Convert
+          </label>
+          <div
+            id="drop-zone"
+            class="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-6 text-center cursor-pointer transition-colors duration-150 bg-slate-50 hover:bg-blue-50/40"
+          >
+            <input
+              type="file"
+              id="file-input"
+              class="hidden"
+            />
+            <div id="upload-prompt" class="space-y-2">
+              <svg class="mx-auto h-10 w-10 text-slate-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <div class="text-sm text-slate-600">
+                <span class="font-semibold text-blue-600 hover:text-blue-500">Click to browse</span> or drag and drop
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed pt-1">
+                <span class="font-medium text-slate-700">Supported formats:</span> PDF, DOCX, PPTX, XLSX, XLS, HTML, CSV, JSON, XML, EPUB, TXT, ZIP, Images, Audio
+              </p>
+            </div>
+            
+            <div id="file-info" class="hidden text-left bg-white p-3 rounded-lg border border-slate-200 flex items-center justify-between">
+              <div class="flex items-center space-x-3 overflow-hidden">
+                <div class="p-2 bg-blue-100 text-blue-700 rounded">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                  </svg>
+                </div>
+                <div class="truncate">
+                  <p id="selected-file-name" class="text-sm font-medium text-slate-900 truncate">filename.ext</p>
+                  <p id="selected-file-size" class="text-xs text-slate-500">0 KB</p>
+                </div>
+              </div>
+              <button id="remove-file-btn" type="button" class="text-slate-400 hover:text-red-500 p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Field 2: Output File Name -->
+        <div>
+          <label for="output-name" class="block text-sm font-medium text-slate-700 mb-2">
+            2. Output File Name
+          </label>
+          <div class="relative rounded-lg shadow-sm">
+            <input
+              type="text"
+              id="output-name"
+              placeholder="e.g. converted-document.md"
+              class="block w-full px-3 py-2.5 pr-12 border border-slate-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500"
+            />
+            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+              <span class="text-xs text-slate-400 font-mono">.md</span>
+            </div>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Auto-filled based on chosen file. When you click Generate, your browser will ask where to save it.</p>
+        </div>
+
+        <!-- Optional Direct Folder Picker (shown only when browser supports it) -->
+        <div id="folder-picker-section" class="hidden">
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-700">Pre-select target folder:</span>
+              <button
+                id="select-folder-btn"
+                type="button"
+                class="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+              >
+                Choose Folder
+              </button>
+            </div>
+            <p id="folder-name-display" class="text-[11px] text-slate-500 mt-1">None (will use standard browser Save dialog)</p>
+          </div>
+        </div>
+
+        <!-- Generate Button -->
+        <div class="pt-2">
+          <button
+            id="generate-btn"
+            type="button"
+            disabled
+            class="w-full inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-all"
+          >
+            <svg id="generate-icon" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            <svg id="spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span id="generate-btn-text">Generate & Save Markdown</span>
+          </button>
+        </div>
+
+        <!-- Status Message Box -->
+        <div id="status-box" class="hidden p-4 rounded-lg text-sm"></div>
+
+      </div>
+    </div>
+
+    <!-- Right Column: Result & Markdown Preview -->
+    <div class="lg:col-span-7 flex flex-col space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 flex flex-col overflow-hidden min-h-[520px]">
+        
+        <!-- Preview Header -->
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <h3 class="font-semibold text-slate-800 text-sm">Output Preview</h3>
+            <span id="char-count" class="text-xs text-slate-400 font-mono">0 chars</span>
+          </div>
+          
+          <div class="flex items-center space-x-2">
+            <!-- View Tabs -->
+            <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
+              <button id="tab-rendered" type="button" class="px-3 py-1 font-medium rounded-md bg-blue-600 text-white shadow-sm transition">
+                Rendered
+              </button>
+              <button id="tab-raw" type="button" class="px-3 py-1 font-medium rounded-md text-slate-600 hover:text-slate-900 transition">
+                Raw Markdown
+              </button>
+            </div>
+
+            <!-- Copy Button -->
+            <button
+              id="copy-btn"
+              type="button"
+              disabled
+              title="Copy to Clipboard"
+              class="inline-flex items-center px-2.5 py-1.5 border border-slate-300 text-xs font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg class="w-4 h-4 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+              </svg>
+              <span id="copy-text">Copy</span>
+            </button>
+
+            <!-- Download Fallback Button -->
+            <button
+              id="download-btn"
+              type="button"
+              disabled
+              title="Download .md file"
+              class="inline-flex items-center px-2.5 py-1.5 border border-blue-600 text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+              </svg>
+              Download
+            </button>
+          </div>
+        </div>
+
+        <!-- Preview Body -->
+        <div class="flex-1 p-6 overflow-y-auto max-h-[680px]">
+          <div id="preview-placeholder" class="h-full flex flex-col items-center justify-center text-slate-400 py-16">
+            <svg class="w-16 h-16 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <p class="text-sm font-medium">No document converted yet</p>
+            <p class="text-xs text-slate-400 mt-1">Upload a file on the left and click "Generate Markdown"</p>
+          </div>
+
+          <!-- Rendered View -->
+          <div id="preview-rendered" class="markdown-body hidden"></div>
+
+          <!-- Raw Markdown View -->
+          <textarea
+            id="preview-raw"
+            readonly
+            class="hidden w-full h-full min-h-[460px] p-4 font-mono text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none resize-none"
+          ></textarea>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    MarkItDown Web Service &bull; Powered internally by <a href="https://github.com/microsoft/markitdown" target="_blank" class="text-blue-600 hover:underline">Microsoft MarkItDown</a> &bull; Accessible across your Local Network
+  </footer>
+
+  <!-- JavaScript Logic -->
+  <script>
+    let selectedFile = null;
+    let selectedDirectoryHandle = null;
+    let lastGeneratedMarkdown = "";
+    let activeTab = "rendered";
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const uploadPrompt = document.getElementById("upload-prompt");
+    const fileInfo = document.getElementById("file-info");
+    const selectedFileName = document.getElementById("selected-file-name");
+    const selectedFileSize = document.getElementById("selected-file-size");
+    const removeFileBtn = document.getElementById("remove-file-btn");
+
+    const selectFolderBtn = document.getElementById("select-folder-btn");
+    const folderBtnText = document.getElementById("folder-btn-text");
+    const folderDot = document.getElementById("folder-dot");
+    const folderNameDisplay = document.getElementById("folder-name-display");
+
+    const outputNameInput = document.getElementById("output-name");
+
+    const generateBtn = document.getElementById("generate-btn");
+    const generateBtnText = document.getElementById("generate-btn-text");
+    const generateIcon = document.getElementById("generate-icon");
+    const spinner = document.getElementById("spinner");
+    const statusBox = document.getElementById("status-box");
+
+    const tabRendered = document.getElementById("tab-rendered");
+    const tabRaw = document.getElementById("tab-raw");
+    const previewPlaceholder = document.getElementById("preview-placeholder");
+    const previewRendered = document.getElementById("preview-rendered");
+    const previewRaw = document.getElementById("preview-raw");
+    const charCount = document.getElementById("char-count");
+    const copyBtn = document.getElementById("copy-btn");
+    const copyText = document.getElementById("copy-text");
+    const downloadBtn = document.getElementById("download-btn");
+
+    // Helper: format bytes
+    function formatBytes(bytes) {
+      if (bytes === 0) return "0 Bytes";
+      const k = 1024;
+      const sizes = ["Bytes", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+    }
+
+    // Helper: set UI message
+    function showStatus(type, message) {
+      statusBox.className = "p-4 rounded-lg text-sm block";
+      if (type === "success") {
+        statusBox.classList.add("bg-emerald-50", "text-emerald-800", "border", "border-emerald-200");
+      } else if (type === "error") {
+        statusBox.classList.add("bg-red-50", "text-red-800", "border", "border-red-200");
+      } else if (type === "info") {
+        statusBox.classList.add("bg-blue-50", "text-blue-800", "border", "border-blue-200");
+      }
+      statusBox.innerHTML = message;
+    }
+
+    function clearStatus() {
+      statusBox.className = "hidden";
+      statusBox.innerHTML = "";
+    }
+
+    // File selection handling
+    function handleFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      selectedFileName.textContent = file.name;
+      selectedFileSize.textContent = formatBytes(file.size);
+
+      uploadPrompt.classList.add("hidden");
+      fileInfo.classList.remove("hidden");
+
+      // Suggest output file name
+      const lastDot = file.name.lastIndexOf(".");
+      const baseName = lastDot !== -1 ? file.name.substring(0, lastDot) : file.name;
+      if (!outputNameInput.value || outputNameInput.dataset.autoGenerated === "true") {
+        outputNameInput.value = baseName + ".md";
+        outputNameInput.dataset.autoGenerated = "true";
+      }
+
+      generateBtn.disabled = false;
+      clearStatus();
+    }
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    outputNameInput.addEventListener("input", () => {
+      outputNameInput.dataset.autoGenerated = "false";
+    });
+
+    // Drag & drop
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("drag-active");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("drag-active");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    removeFileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectedFile = null;
+      fileInput.value = "";
+      fileInfo.classList.add("hidden");
+      uploadPrompt.classList.remove("hidden");
+      generateBtn.disabled = true;
+      outputNameInput.value = "";
+      clearStatus();
+    });
+
+    // Check if showDirectoryPicker is supported
+    const hasDirectoryPicker = "showDirectoryPicker" in window;
+    const folderPickerSection = document.getElementById("folder-picker-section");
+    if (hasDirectoryPicker && folderPickerSection) {
+      folderPickerSection.classList.remove("hidden");
+    }
+
+    // Directory Picker via HTML5 File System Access API
+    if (selectFolderBtn) {
+      selectFolderBtn.addEventListener("click", async () => {
+        if (!hasDirectoryPicker) return;
+
+        try {
+          selectedDirectoryHandle = await window.showDirectoryPicker({
+            mode: "readwrite",
+          });
+          selectFolderBtn.textContent = "Change Folder";
+          folderNameDisplay.innerHTML = `Saving directly into: <span class="font-semibold text-slate-800">${selectedDirectoryHandle.name}</span>`;
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            console.error("Directory picker error:", err);
+            showStatus("error", "Unable to select folder: " + err.message);
+          }
+        }
+      });
+    }
+
+    // Trigger standard browser download
+    function triggerDownload(filename, text) {
+      const blob = new Blob([text], { type: "text/markdown;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename.endsWith(".md") ? filename : filename + ".md";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Save directly to selected directory handle
+    async function saveToDirectoryHandle(dirHandle, filename, text) {
+      const finalName = filename.endsWith(".md") ? filename : filename + ".md";
+      const fileHandle = await dirHandle.getFileHandle(finalName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      return finalName;
+    }
+
+    // Conversion action
+    generateBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      let outputFilename = outputNameInput.value.trim();
+      if (!outputFilename) {
+        const lastDot = selectedFile.name.lastIndexOf(".");
+        const base = lastDot !== -1 ? selectedFile.name.substring(0, lastDot) : selectedFile.name;
+        outputFilename = base + ".md";
+      }
+      if (!outputFilename.toLowerCase().endsWith(".md")) {
+        outputFilename += ".md";
+      }
+
+      // UI loading state
+      generateBtn.disabled = true;
+      generateIcon.classList.add("hidden");
+      spinner.classList.remove("hidden");
+      generateBtnText.textContent = "Converting...";
+      clearStatus();
+
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      try {
+        const response = await fetch("/api/convert", {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status === "error") {
+          throw new Error(data.detail || "Conversion failed on server.");
+        }
+
+        lastGeneratedMarkdown = data.markdown || "";
+        renderPreview(lastGeneratedMarkdown);
+
+        // Save file to chosen folder or download
+        let saveMessage = "";
+        if (selectedDirectoryHandle) {
+          try {
+            const savedName = await saveToDirectoryHandle(selectedDirectoryHandle, outputFilename, lastGeneratedMarkdown);
+            saveMessage = `Successfully converted and saved to <strong>${selectedDirectoryHandle.name}/${savedName}</strong>!`;
+          } catch (saveErr) {
+            console.warn("Direct folder save failed, triggering download:", saveErr);
+            triggerDownload(outputFilename, lastGeneratedMarkdown);
+            saveMessage = `Successfully converted! (Saved via browser download as <strong>${outputFilename}</strong>)`;
+          }
+        } else {
+          triggerDownload(outputFilename, lastGeneratedMarkdown);
+          saveMessage = `Successfully converted! Downloaded as <strong>${outputFilename}</strong>.`;
+        }
+
+        showStatus("success", saveMessage);
+
+        copyBtn.disabled = false;
+        downloadBtn.disabled = false;
+
+      } catch (err) {
+        console.error("Conversion error:", err);
+        showStatus("error", `<strong>Conversion Error:</strong> ${err.message}`);
+      } finally {
+        generateBtn.disabled = false;
+        generateIcon.classList.remove("hidden");
+        spinner.classList.add("hidden");
+        generateBtnText.textContent = "Generate Markdown";
+      }
+    });
+
+    // Render preview
+    function renderPreview(markdown) {
+      charCount.textContent = `${markdown.length.toLocaleString()} chars`;
+      previewPlaceholder.classList.add("hidden");
+
+      previewRendered.innerHTML = marked.parse(markdown);
+      previewRaw.value = markdown;
+
+      updateTabViews();
+    }
+
+    function updateTabViews() {
+      if (activeTab === "rendered") {
+        previewRendered.classList.remove("hidden");
+        previewRaw.classList.add("hidden");
+        tabRendered.className = "px-3 py-1 font-medium rounded-md bg-blue-600 text-white shadow-sm transition";
+        tabRaw.className = "px-3 py-1 font-medium rounded-md text-slate-600 hover:text-slate-900 transition";
+      } else {
+        previewRendered.classList.add("hidden");
+        previewRaw.classList.remove("hidden");
+        tabRendered.className = "px-3 py-1 font-medium rounded-md text-slate-600 hover:text-slate-900 transition";
+        tabRaw.className = "px-3 py-1 font-medium rounded-md bg-blue-600 text-white shadow-sm transition";
+      }
+    }
+
+    tabRendered.addEventListener("click", () => {
+      activeTab = "rendered";
+      updateTabViews();
+    });
+
+    tabRaw.addEventListener("click", () => {
+      activeTab = "raw";
+      updateTabViews();
+    });
+
+    // Copy to clipboard
+    copyBtn.addEventListener("click", async () => {
+      if (!lastGeneratedMarkdown) return;
+      try {
+        await navigator.clipboard.writeText(lastGeneratedMarkdown);
+        copyText.textContent = "Copied!";
+        setTimeout(() => (copyText.textContent = "Copy"), 2000);
+      } catch (err) {
+        console.error("Failed to copy:", err);
+      }
+    });
+
+    // Download button
+    downloadBtn.addEventListener("click", () => {
+      if (!lastGeneratedMarkdown) return;
+      let filename = outputNameInput.value.trim() || "converted.md";
+      if (!filename.toLowerCase().endsWith(".md")) filename += ".md";
+      triggerDownload(filename, lastGeneratedMarkdown);
+    });
+  </script>
+</body>
+</html>
